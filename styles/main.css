@@ -189,8 +189,7 @@ body {
 /* Game Screen */
 #game-screen {
   background: #000;
-  /* Ensure the game screen is visible and uses flex layout so the canvas fills the viewport */
-  display: flex;
+  /* Game screen is shown only when .active is applied */
   align-items: stretch;
   justify-content: center;
 }
