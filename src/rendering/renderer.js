@@ -28,7 +28,6 @@ export class Renderer {
   
   render() {
     if (this.scene) {
-      this.camera.lookAt(0, 0, 0);
       this.renderer.render(this.scene, this.camera);
     }
   }

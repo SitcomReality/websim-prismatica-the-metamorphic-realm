@@ -12,6 +12,13 @@ export class GameEngine {
     this.terrain = null;
     this.input = new InputManager();
     
+    // Camera state
+    this.cameraRotation = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.cameraPosition = new THREE.Vector3(0, 5, 15);
+    this.moveSpeed = 10;
+    this.lookSensitivity = 0.002;
+    this.mobileLookSensitivity = 0.005;
+
     this.lastTime = performance.now();
     this.running = false;
   }
@@ -57,6 +64,42 @@ export class GameEngine {
   
   update(deltaTime) {
     this.state.update(deltaTime);
+    
+    // Handle Camera Rotation
+    if (this.input.isMobile) {
+      this.cameraRotation.y -= this.input.touchLook.deltaX * this.mobileLookSensitivity;
+      this.cameraRotation.x -= this.input.touchLook.deltaY * this.mobileLookSensitivity;
+    } else if (this.input.pointerLocked) {
+      this.cameraRotation.y -= this.input.mouse.deltaX * this.lookSensitivity;
+      this.cameraRotation.x -= this.input.mouse.deltaY * this.lookSensitivity;
+    }
+    
+    // Clamp vertical rotation
+    this.cameraRotation.x = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, this.cameraRotation.x));
+
+    // Handle Movement
+    const moveDir = new THREE.Vector3();
+    
+    if (this.input.isMobile) {
+      moveDir.x = this.input.joystickData.x;
+      moveDir.z = -this.input.joystickData.y;
+    } else {
+      if (this.input.isKeyDown('KeyW') || this.input.isKeyDown('ArrowUp')) moveDir.z -= 1;
+      if (this.input.isKeyDown('KeyS') || this.input.isKeyDown('ArrowDown')) moveDir.z += 1;
+      if (this.input.isKeyDown('KeyA') || this.input.isKeyDown('ArrowLeft')) moveDir.x -= 1;
+      if (this.input.isKeyDown('KeyD') || this.input.isKeyDown('ArrowRight')) moveDir.x += 1;
+    }
+    
+    if (moveDir.lengthSq() > 0) {
+      if (!this.input.isMobile) moveDir.normalize();
+      moveDir.applyEuler(new THREE.Euler(0, this.cameraRotation.y, 0, 'YXZ'));
+      this.cameraPosition.addScaledVector(moveDir, this.moveSpeed * deltaTime);
+    }
+
+    // Apply to Renderer Camera
+    this.renderer.camera.position.copy(this.cameraPosition);
+    this.renderer.camera.quaternion.setFromEuler(this.cameraRotation);
+
     if (this.terrain) {
       this.terrain.update(deltaTime);
     }
