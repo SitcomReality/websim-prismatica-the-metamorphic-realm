@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prismatica: The Metamorphic Realm</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <div id="splash-screen" class="screen active">
+    <div class="splash-content">
+      <h1 class="title">Prismatica</h1>
+      <p class="subtitle">The Metamorphic Realm</p>
+      <div class="seed-input-container">
+        <label for="seed-input">World Seed</label>
+        <input type="text" id="seed-input" placeholder="Enter seed or leave blank">
+      </div>
+      <button id="start-button" class="primary-button">Begin Journey</button>
+    </div>
+  </div>
+
+  <div id="loading-screen" class="screen">
+    <div class="loading-content">
+      <h2 class="loading-title">Generating Realm</h2>
+      <div class="loading-bar-container">
+        <div id="loading-bar" class="loading-bar"></div>
+      </div>
+      <p id="loading-text" class="loading-text">Initializing matter...</p>
+    </div>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <canvas id="game-canvas"></canvas>
+    <div id="hud"></div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.160.0",
+        "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="src/main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
