@@ -18,6 +18,10 @@ export class GameEngine {
     this.moveSpeed = 10;
     this.lookSensitivity = 0.002;
     this.mobileLookSensitivity = 0.005;
+    
+    // Raycasting for interaction
+    this.raycaster = new THREE.Raycaster();
+    this.raycastPoint = new THREE.Vector3();
 
     this.lastTime = performance.now();
     this.running = false;
@@ -99,6 +103,16 @@ export class GameEngine {
     // Apply to Renderer Camera
     this.renderer.camera.position.copy(this.cameraPosition);
     this.renderer.camera.quaternion.setFromEuler(this.cameraRotation);
+    
+    // Temperature interaction
+    if (this.terrain && (this.input.isHeating() || this.input.isCooling())) {
+      this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.renderer.camera);
+      this.raycastPoint.copy(this.renderer.camera.position)
+        .add(this.raycaster.ray.direction.multiplyScalar(5));
+      
+      const heatAmount = this.input.isHeating() ? 80 * deltaTime : -50 * deltaTime;
+      this.terrain.applyHeat(this.raycastPoint, heatAmount);
+    }
 
     if (this.terrain) {
       this.terrain.update(deltaTime);

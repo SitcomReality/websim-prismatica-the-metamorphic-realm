@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { TetrahedralMesh } from '../physics/tetrahedral.js';
 import { MaterialLibrary } from './materials.js';
+import { SPHSystem } from '../physics/sph.js';
+import { PhaseTransitionManager } from '../physics/transitions.js';
 
 export class TerrainManager {
   constructor(rng) {
     this.rng = rng;
     this.scene = new THREE.Scene();
     this.tetrahedralMesh = null;
+    this.sphSystem = new SPHSystem();
+    this.transitionManager = null;
     this.materialLib = new MaterialLibrary();
     
     this.setupScene();
@@ -40,6 +44,7 @@ export class TerrainManager {
     this.tetrahedralMesh = new TetrahedralMesh(this.rng, this.materialLib);
     this.tetrahedralMesh.generate();
     this.scene.add(this.tetrahedralMesh.mesh);
+    this.transitionManager = new PhaseTransitionManager(this.tetrahedralMesh, this.sphSystem);
   }
   
   initializeMaterials() {
@@ -53,6 +58,30 @@ export class TerrainManager {
   update(deltaTime) {
     if (this.tetrahedralMesh) {
       this.tetrahedralMesh.update(deltaTime);
+    }
+    
+    if (this.sphSystem.particles.length > 0) {
+      this.sphSystem.update(deltaTime);
+      this.sphSystem.updateVisuals(this.scene);
+    }
+    
+    if (this.transitionManager) {
+      this.transitionManager.update(deltaTime, 20);
+    }
+  }
+  
+  applyHeat(raycastPoint, amount) {
+    if (!this.tetrahedralMesh) return;
+    
+    const tetIdx = this.tetrahedralMesh.getTetrahedronAtPoint(raycastPoint);
+    if (tetIdx >= 0) {
+      this.tetrahedralMesh.heatTetrahedron(tetIdx, amount);
+      
+      // Heat neighbors too
+      const tet = this.tetrahedralMesh.tetrahedra[tetIdx];
+      for (let neighborIdx of tet.neighbors) {
+        this.tetrahedralMesh.heatTetrahedron(neighborIdx, amount * 0.3);
+      }
     }
   }
 }

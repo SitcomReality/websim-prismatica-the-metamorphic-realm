@@ -7,6 +7,7 @@ export class SPHSystem {
     this.restDensity = 1000;
     this.pressureConstant = 100;
     this.viscosity = 0.01;
+    this.particleMesh = null;
   }
   
   addParticle(position, velocity, materialType) {
@@ -69,7 +70,54 @@ export class SPHSystem {
     for (let p of this.particles) {
       p.velocity.addScaledVector(p.force, deltaTime / p.density);
       p.position.addScaledVector(p.velocity, deltaTime);
+      
+      // Simple boundary collision
+      const bounds = 10;
+      if (p.position.y < -bounds) {
+        p.position.y = -bounds;
+        p.velocity.y *= -0.3;
+      }
+      if (Math.abs(p.position.x) > bounds) {
+        p.position.x = Math.sign(p.position.x) * bounds;
+        p.velocity.x *= -0.3;
+      }
+      if (Math.abs(p.position.z) > bounds) {
+        p.position.z = Math.sign(p.position.z) * bounds;
+        p.velocity.z *= -0.3;
+      }
     }
+  }
+  
+  updateVisuals(scene) {
+    if (this.particleMesh) {
+      scene.remove(this.particleMesh);
+    }
+    
+    if (this.particles.length === 0) return;
+    
+    const geometry = new THREE.BufferGeometry();
+    const positions = [];
+    const colors = [];
+    
+    for (let p of this.particles) {
+      positions.push(p.position.x, p.position.y, p.position.z);
+      const color = new THREE.Color(p.materialType.color);
+      colors.push(color.r, color.g, color.b);
+    }
+    
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    
+    const material = new THREE.PointsMaterial({
+      size: 0.3,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.8,
+      sizeAttenuation: true
+    });
+    
+    this.particleMesh = new THREE.Points(geometry, material);
+    scene.add(this.particleMesh);
   }
   
   kernelPoly6(r) {

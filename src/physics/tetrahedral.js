@@ -54,7 +54,9 @@ export class TetrahedralMesh {
       indices: indices,
       materialType: null,
       temperature: 20,
-      deformation: new THREE.Matrix3()
+      targetTemperature: 20,
+      deformation: new THREE.Matrix3(),
+      neighbors: []
     });
   }
   
@@ -64,7 +66,29 @@ export class TetrahedralMesh {
       tet.materialType = this.materialLib.getRandom(this.rng);
     }
     
+    // Build neighbor relationships
+    this.buildNeighbors();
+    
     this.updateVisuals();
+  }
+  
+  buildNeighbors() {
+    // Find tetrahedra that share vertices
+    for (let i = 0; i < this.tetrahedra.length; i++) {
+      const tet1 = this.tetrahedra[i];
+      tet1.neighbors = [];
+      
+      for (let j = 0; j < this.tetrahedra.length; j++) {
+        if (i === j) continue;
+        const tet2 = this.tetrahedra[j];
+        
+        // Count shared vertices
+        const sharedVerts = tet1.indices.filter(idx => tet2.indices.includes(idx)).length;
+        if (sharedVerts >= 3) {
+          tet1.neighbors.push(j);
+        }
+      }
+    }
   }
   
   updateVisuals() {
@@ -83,7 +107,21 @@ export class TetrahedralMesh {
       const v2 = this.vertices[i2];
       const v3 = this.vertices[i3];
       
-      const color = new THREE.Color(tet.materialType.color);
+      // Temperature-based color shifting
+      const baseColor = new THREE.Color(tet.materialType.color);
+      const heatIntensity = Math.max(0, Math.min(1, 
+        (tet.temperature - 20) / (tet.materialType.meltingPoint - 20)
+      ));
+      
+      const heatColor = new THREE.Color(0xFF6B9D);
+      const coolColor = new THREE.Color(0x60A5FA);
+      
+      const color = baseColor.clone();
+      if (tet.temperature > 30) {
+        color.lerp(heatColor, heatIntensity * 0.5);
+      } else if (tet.temperature < 15) {
+        color.lerp(coolColor, Math.min(1, (20 - tet.temperature) / 10));
+      }
       
       // Create 4 triangular faces
       const faces = [
@@ -139,15 +177,65 @@ export class TetrahedralMesh {
   }
   
   update(deltaTime) {
-    // Simple deformation simulation
-    const time = performance.now() * 0.001;
+    // Temperature diffusion
+    for (let tet of this.tetrahedra) {
+      // Diffuse temperature to neighbors
+      let avgNeighborTemp = tet.temperature;
+      let count = 1;
+      
+      for (let neighborIdx of tet.neighbors) {
+        const neighbor = this.tetrahedra[neighborIdx];
+        if (neighbor) {
+          avgNeighborTemp += neighbor.temperature;
+          count++;
+        }
+      }
+      
+      avgNeighborTemp /= count;
+      const diffusionRate = 0.5;
+      tet.targetTemperature = tet.temperature + (avgNeighborTemp - tet.temperature) * diffusionRate * deltaTime;
+    }
     
-    for (let i = 0; i < this.vertices.length; i++) {
-      const v = this.vertices[i];
-      const offset = Math.sin(time + i * 0.1) * 0.05;
-      v.y += offset * deltaTime;
+    // Apply temperature changes
+    for (let tet of this.tetrahedra) {
+      tet.temperature = tet.targetTemperature;
+      
+      // Gradual cooling toward ambient
+      const ambientTemp = 20;
+      const coolingRate = 0.2;
+      tet.temperature += (ambientTemp - tet.temperature) * coolingRate * deltaTime;
     }
     
     this.updateVisuals();
+  }
+  
+  heatTetrahedron(index, amount) {
+    if (index >= 0 && index < this.tetrahedra.length) {
+      this.tetrahedra[index].temperature += amount;
+    }
+  }
+  
+  getTetrahedronAtPoint(point) {
+    // Simple closest tetrahedral center check
+    let closestIdx = -1;
+    let closestDist = Infinity;
+    
+    for (let i = 0; i < this.tetrahedra.length; i++) {
+      const tet = this.tetrahedra[i];
+      const center = new THREE.Vector3();
+      
+      for (let idx of tet.indices) {
+        center.add(this.vertices[idx]);
+      }
+      center.multiplyScalar(0.25);
+      
+      const dist = center.distanceTo(point);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = i;
+      }
+    }
+    
+    return closestIdx;
   }
 }
