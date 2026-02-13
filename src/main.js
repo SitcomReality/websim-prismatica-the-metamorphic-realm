@@ -30,7 +30,10 @@ class App {
       this.loading.updateProgress(progress, message);
     });
     
+    // Smooth transition to game
     this.loading.hide();
+    document.getElementById('game-screen').classList.add('active');
+    
     this.engine.start();
   }
 }

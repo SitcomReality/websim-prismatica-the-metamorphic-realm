@@ -16,13 +16,22 @@ body {
   left: 0;
   width: 100vw;
   height: 100vh;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s ease-in-out, visibility 0.8s;
+  z-index: 20;
 }
 
 .screen.active {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+}
+
+#game-screen {
+  z-index: 10;
 }
 
 /* Splash Screen */
@@ -189,16 +198,12 @@ body {
 /* Game Screen */
 #game-screen {
   background: #000;
-  /* Game screen is shown only when .active is applied */
-  align-items: stretch;
-  justify-content: center;
 }
 
 #game-canvas {
   display: block;
   width: 100vw;
   height: 100vh;
-  touch-action: none;
 }
 
 #hud {
